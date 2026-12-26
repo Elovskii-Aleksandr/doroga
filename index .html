@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Обслуживание дороги — версия 01.12-44</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: Segoe UI, Arial, sans-serif; }
+body { background: #eceff1; padding: 16px; }
+header { background: linear-gradient(135deg, #1b5e20, #2e7d32 55%, #388e3c); color: #fff; border-radius: 12px; padding: 14px 18px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(27,94,32,.35); }
+header h1 { font-size: 20px; margin-bottom: 8px; }
+.stats { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; align-items: center; }
+.stats b { font-size: 17px; }
+.stats .st-paid { font-size: 17px; font-weight: 700; background: rgba(255,255,255,.16); border: 2px solid #fff; border-radius: 10px; padding: 3px 12px; }
+.stats .st-paid b { font-size: 26px; color: #ffeb3b; padding: 0 2px; }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+button, select, input { font-family: Segoe UI, Arial, sans-serif; font-size: 14px; padding: 7px 12px; border-radius: 8px; border: 1px solid #cfd8dc; background: #fff; cursor: pointer; transition: box-shadow .15s, border-color .15s; }
+button:hover { box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+button.primary { background: #2e7d32; color: #fff; border-color: #2e7d32; }
+button.danger { background: #c62828; color: #fff; border-color: #c62828; }
+.legend { margin: 0 2px 10px; font-size: 13px; display: flex; gap: 16px; flex-wrap: wrap; color: #455a64; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chip { width: 16px; height: 16px; border-radius: 4px; display: inline-block; border: 1px solid #9e9e9e; background: #fdfdfb; }
+.chip.paid { background: #43a047; border-color: #1b5e20; }
+.chip.part { background: #fff; border: 1px solid #e65100; background: linear-gradient(135deg, #43a047 50%, #e65100 50%); }
+.chip.b { background: #18ffff; }
+.chip.o { background: #ffa726; }
+.sheetwrap { overflow-x: hidden; padding-bottom: 10px; }
+.sheet { display: flex; width: 100%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); border-radius: 4px; overflow: hidden; }
+.gcol { display: flex; flex-direction: column; border-right: 1px solid #90a4ae; flex: 1 1 0; min-width: 0; background: #fff; position: relative; }
+.gcol:last-child { border-right: none; }
+.colhead { display: grid; grid-template-columns: 1fr 1fr; background: linear-gradient(180deg, #37474f, #263238); color: #fff; font-size: 13px; font-weight: 700; text-align: center; border-bottom: 2px solid #455a64; }
+.colhead-h { padding: 5px 4px 6px; }
+.colhead-h + .colhead-h { border-left: 1px solid #455a64; }
+.colhead-lane { color: #ffe082; font-size: 11px; font-weight: 700; letter-spacing: .5px; }
+.colhead-sum { font-size: 12px; color: #a5d6a7; margin-top: 2px; }
+.colhead-cnt { font-size: 10px; color: #b0bec5; font-weight: 400; }
+.gridrow { display: flex; }
+.gridrow.last { border-bottom: none; }
+.ggrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1px; row-gap: 5px; background: #b8a988; }
+.gcell { flex: 1 1 0; min-width: 0; border-right: 1px solid #90a4ae; padding: 7px 2px; font-size: 13px; font-weight: 600; text-align: center; color: #263238; background: #fff; min-height: 34px; transition: box-shadow .12s, transform .12s; }
+.gcell:last-child { border-right: none; }
+.gcell.occ { cursor: pointer; border: 2px solid #5d6d60; margin: 1px; border-radius: 6px; box-shadow: inset 0 0 0 1px #aab7ac, 0 1px 2px rgba(0,0,0,.12); background: #fdfdfb; position: relative; }
+.gcell.occ:hover { outline: 2px solid #2e7d32; transform: translateY(-1px); box-shadow: inset 0 0 0 1px #aab7ac, 0 3px 8px rgba(0,0,0,.2); }
+.gcell.delhover { outline: 3px solid #c62828 !important; background: #ffcdd2 !important; }
+#undo-bar { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #263238; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.4); display: none; z-index: 30; align-items: center; gap: 12px; }
+#undo-bar.show { display: flex; }
+#undo-bar button { background: #43a047; color: #fff; border-color: #1b5e20; font-weight: 700; }
+.gcell.b { background: #18ffff; border-color: #00838f; }
+.gcell.o { background: #ffa726; border-color: #e65100; }
+.gcell.paid { background: #43a047 !important; border-color: #1b5e20 !important; color: #fff; }
+.gcell.part { background: linear-gradient(135deg, #43a047 50%, #e65100 50%) !important; border-color: #bf360c !important; color: #fff; }
+.dbadge { position: absolute; bottom: 1px; right: 2px; font-size: 9px; font-weight: 700; color: #fff; background: #bf360c; border-radius: 6px; padding: 0 3px; line-height: 13px; min-width: 13px; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.rbadge { position: absolute; top: 2px; right: 2px; min-width: 15px; height: 15px; line-height: 15px; border-radius: 8px; font-size: 10px; font-weight: 700; color: #fff; text-align: center; padding: 0 3px; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.gcell.hidden { visibility: hidden; }
+.gcell.vcenter { display: flex; align-items: center; justify-content: center; text-align: center; }
+.gcell.custom { }
+.gcell.gone { color: #b0bec5; font-size: 10px; display: flex; align-items: center; justify-content: center; }
+.gcell.wcell { cursor: pointer; color: #b0bec5; font-size: 17px; font-weight: 400; }
+.gcell.wcell:hover { outline: 2px dashed #78909c; color: #607d8b; }
+.gcell.rstcell { cursor: pointer; color: #90a4ae; font-size: 17px; font-weight: 400; display: flex; align-items: center; justify-content: center; }
+.gcell.rstcell:hover { outline: 2px dashed #78909c; color: #607d8b; }
+.gcell.flash { outline: 4px solid #c62828 !important; animation: flashanim 1s ease-in-out 4; position: relative; z-index: 5; }
+@keyframes flashanim { 0%, 100% { box-shadow: 0 0 0 2px #c62828; } 50% { box-shadow: 0 0 16px 6px #c62828; } }
+.gcell.joined { background: #eceff1; }
+.gcell.bigsat { visibility: hidden; }
+.note { font-size: 12.5px; color: #78909c; margin: 8px 2px 0; }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 10; }
+.modal-bg.open { display: flex; }
+.modal { background: #fff; border-radius: 14px; padding: 20px; width: 340px; max-width: 92vw; box-shadow: 0 10px 40px rgba(0,0,0,.3); max-height: 92vh; overflow-y: auto; }
+.modal h3 { margin-bottom: 4px; font-size: 18px; }
+.modal .sub { color: #666; font-size: 13px; margin-bottom: 12px; }
+.modal label { display: block; font-size: 13px; margin: 10px 0 4px; color: #444; }
+.modal input, .modal select { width: 100%; }
+.modal .btns { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.modal .btns button { flex: 1; }
+.paidinfo { background: #e8f5e9; border-radius: 6px; padding: 8px; font-size: 13px; margin-top: 8px; }
+.grp { border-top: 1px dashed #cfd8dc; margin-top: 10px; padding-top: 4px; }
+.sheetwrap { overflow-x: hidden; padding: 24px 20px 16px; }
+.ringbox { position: relative; width: 100%; display: block; border: 16px solid #d9cbb0; outline: 2px solid #b8a988; border-radius: 10px; background: #fff; box-sizing: border-box; }
+.ringlabel { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; color: #4e4023; background: #d9cbb0; padding: 0 10px; letter-spacing: 2px; white-space: nowrap; }
+.roadcol { width: 2.6%; min-width: 22px; flex: 0 0 auto; background: repeating-linear-gradient(45deg, #d9cbb0, #d9cbb0 10px, #cfc0a0 10px, #cfc0a0 20px); border-left: 1px solid #b8a988; border-right: 1px solid #b8a988; display: flex; align-items: center; justify-content: center; }
+.roadcol span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; font-weight: 700; color: #4e4023; background: rgba(255,255,255,.55); padding: 8px 1px; letter-spacing: 1px; white-space: nowrap; }
+.cb { position: relative; display: block; }
+.toolbar .cb { width: 230px; }
+.modal .cb { width: 100%; }
+.cb-in { width: 100%; cursor: pointer; }
+.cb-list { position: fixed; left: 0; right: auto; top: 0; margin-top: 0; background: #fff; border: 1px solid #90a4ae; border-radius: 6px; box-shadow: 0 6px 16px rgba(0,0,0,.25); z-index: 60; max-height: 220px; overflow-y: auto; display: none; }
+.cb-list.open { display: block; }
+.cb-item { padding: 7px 12px; font-size: 14px; cursor: pointer; color: #263238; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cb-item:hover { background: #e8f5e9; }
+.cb-item.sel { background: #c8e6c9; font-weight: 600; }
+.cb-item.none { color: #90a4ae; cursor: default; }
+.stats-block { cursor: pointer; margin-top: 6px; border-radius: 8px; }
+.stats-block:hover b { text-decoration: underline; }
+.hw-row { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; align-items: stretch; }
+.hw-card { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.28); border-radius: 10px; padding: 7px 14px; display: flex; align-items: center; gap: 11px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.hw-time { font-size: 27px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+.hw-date { font-size: 13px; line-height: 1.35; text-transform: capitalize; }
+.hw-w-ic { font-size: 27px; line-height: 1; }
+.hw-w-main { font-size: 17px; font-weight: 700; white-space: nowrap; }
+.hw-w-sub { font-size: 12px; opacity: .92; white-space: nowrap; }
+.searchbox { position: relative; display: inline-block; }
+#jump-num { border: 1px solid #cfd8dc; border-radius: 8px; padding: 8px 12px 8px 34px; background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%2378909c" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>') no-repeat 10px center; }
+#jump-num:focus { outline: 2px solid #2e7d32; outline-offset: -1px; border-color: #2e7d32; }
+.search-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid #cfd8dc; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.18); z-index: 60; max-height: 260px; overflow-y: auto; display: none; }
+.search-list.open { display: block; }
+.search-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer; color: #263238; }
+.search-item:hover, .search-item.act { background: #e8f5e9; }
+.search-num { font-weight: 700; min-width: 44px; }
+.search-tag { color: #78909c; font-size: 12px; }
+.search-state { margin-left: auto; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+.search-state.unpaid { background: #fff3e0; color: #e65100; }
+.search-state.paid { background: #e8f5e9; color: #2e7d32; }
+.search-item.none { color: #90a4ae; cursor: default; }
+.smodal { width: 440px; }
+.smodal .btns button { flex: 0 0 auto; min-width: 110px; }
+.smodal .sm-block { margin-top: 10px; }
+.smodal .sm-payers { max-height: 200px; }
+.sm-totals { background: #e8f5e9; border-radius: 8px; padding: 10px 12px; font-size: 14px; display: flex; gap: 12px; align-items: center; }
+.sm-grand { margin-top: 12px; background: #e8f5e9; border-radius: 8px; padding: 10px 12px; font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; }
+.sm-grand b { font-size: 18px; color: #2e7d32; }
+.sm-block { margin-top: 12px; }
+.sm-h { font-size: 13px; font-weight: 700; color: #33691e; margin-bottom: 6px; }
+.sm-lane { font-size: 13.5px; padding: 3px 0; border-bottom: 1px dashed #e0e0e0; }
+.sm-dim { color: #78909c; font-size: 12px; }
+.sm-payers { max-height: 260px; overflow-y: auto; }
+.sm-row { display: flex; align-items: baseline; gap: 8px; font-size: 13.5px; padding: 3px 0; border-bottom: 1px dashed #e0e0e0; flex-wrap: wrap; }
+.sm-num { font-weight: 700; min-width: 52px; }
+.sm-lane-tag { color: #78909c; font-size: 12px; }
+.sm-amt { font-weight: 700; color: #2e7d32; margin-left: auto; }
+.sm-com { color: #90a4ae; font-size: 11.5px; flex: 1 1 100%; }
+.st-prog { display: flex; align-items: center; gap: 10px; margin-top: 8px; color: #fff; font-size: 13px; }
+.st-prog .sp-bar { display: block; flex: 1; height: 12px; background: rgba(255,255,255,.25); border-radius: 6px; overflow: hidden; min-width: 60px; }
+.st-prog .sp-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #66bb6a, #43a047); border-radius: 6px; transition: width .3s; }
+.st-prog .sp-lab { font-weight: 700; white-space: nowrap; }
+.st-prog .sp-cnt { white-space: nowrap; font-variant-numeric: tabular-nums; opacity: .92; }
+.sm-twrap { flex: 1; display: grid; gap: 4px; min-width: 0; }
+.sm-donut { flex: 0 0 auto; }
+.dyn-wrap { overflow-x: auto; padding-bottom: 4px; }
+.sm-roundrow { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 2px 0; border-bottom: 1px dashed #e0e0e0; }
+.sm-roundrow:last-child { border-bottom: none; }
+.sm-roundrow .rb-lab { min-width: 74px; font-weight: 700; white-space: nowrap; }
+.sm-roundrow .rb-bar { display: block; flex: 1; height: 13px; background: #eceff1; border-radius: 7px; overflow: hidden; }
+.sm-roundrow .rb-fill { display: block; height: 100%; border-radius: 7px; }
+.sm-roundrow .rb-v { min-width: 80px; text-align: right; font-weight: 700; color: #1b5e20; font-variant-numeric: tabular-nums; font-size: 12.5px; white-space: nowrap; }
+.methbar { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 2px 0; }
+.methbar .mb-ic { width: 20px; text-align: center; flex: 0 0 auto; }
+.methbar .mb-lab { min-width: 126px; }
+.methbar .mb-bar { display: block; flex: 1; height: 13px; background: #eceff1; border-radius: 7px; overflow: hidden; }
+.methbar .mb-fill { display: block; height: 100%; border-radius: 7px; }
+.methbar .mb-v { min-width: 84px; text-align: right; font-weight: 700; color: #263238; font-variant-numeric: tabular-nums; }
+.ext-badge { font-size: 11px; font-weight: 700; color: #33691e; background: #e8f5e9; border: 1px solid #a5d6a7; padding: 1px 8px; border-radius: 10px; flex: 0 0 auto; white-space: nowrap; }
+.ext-head { display: flex; align-items: center; gap: 10px; background: linear-gradient(135deg, #2e7d32, #66bb6a); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; color: #fff; box-shadow: 0 2px 8px rgba(46,125,50,.25); }
+.ext-head .eh-ico { font-size: 22px; line-height: 1; }
+.ext-head .eh-txt { flex: 1; min-width: 0; }
+.ext-head .eh-t { font-size: 15px; font-weight: 700; }
+.ext-head .eh-s { font-size: 11.5px; opacity: .85; }
+.ext-head .eh-sum { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ext-row { background: #f1f8f2; border: 1px solid #dcefdc; border-radius: 10px; padding: 7px 10px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.ext-row:hover { border-color: #a5d6a7; box-shadow: 0 1px 4px rgba(46,125,50,.12); }
+.ext-ava { width: 30px; height: 30px; border-radius: 50%; background: #c8e6c9; color: #1b5e20; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.ext-info { flex: 1; min-width: 0; }
+.ext-info .ei-n { font-weight: 700; font-size: 13.5px; }
+.ext-info .ei-d { color: #78909c; font-size: 11.5px; }
+.ext-ico { font-size: 15px; flex: 0 0 auto; }
+.ext-amt2 { font-weight: 700; color: #2e7d32; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sm-rbadge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; flex: 0 0 auto; }
+.sm-meth { color: #546e7a; font-size: 12px; }
+.sm-times { font-size: 11.5px; font-weight: 700; color: #e65100; background: #fff3e0; padding: 2px 8px; border-radius: 10px; flex: 0 0 auto; }
+.sm-payline { display: inline-flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.sm-payline .sm-amt { margin-left: 0; }
+.sm-empty { color: #90a4ae; font-size: 13px; padding: 6px 0; }
+.exp-list { max-height: 200px; overflow-y: auto; margin-bottom: 6px; }
+.exp-row { display: flex; align-items: baseline; gap: 8px; font-size: 13.5px; padding: 4px 0; border-bottom: 1px dashed #e0e0e0; }
+.exp-what { flex: 1; min-width: 0; }
+.exp-amt { font-weight: 700; color: #c62828; white-space: nowrap; }
+.exp-del { padding: 2px 9px; font-size: 13px; line-height: 1.2; }
+.round-progress { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+.rp-lab { font-weight: 700; white-space: nowrap; }
+.rp-bar { flex: 1; height: 12px; background: rgba(255,255,255,.25); border-radius: 6px; overflow: hidden; min-width: 60px; }
+.rp-fill { height: 100%; border-radius: 6px; transition: width .3s; }
+.rp-cnt { white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff; opacity: .92; }
+.rp-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #fff; }
+#verbadge { position: fixed; top: 4px; right: 6px; z-index: 9999; background: rgba(27,94,32,.88); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 8px; pointer-events: none; box-shadow: 0 1px 4px rgba(0,0,0,.3); font-variant-numeric: tabular-nums; }
+#print-head { display: none; }
+@media print {
+  @page { size: A4 landscape; margin: 6mm; }
+  body { background: #fff; padding: 0; }
+  header, .toolbar, .legend, #verbadge, #undo-bar, #save-warn, .modal-bg, .note, #round-progress, #print-head-off { display: none !important; }
+  #print-head { display: block !important; margin: 0 0 10px; }
+  .colhead-sum { display: none !important; }
+  .sheetwrap { padding: 12px 0 0; overflow: visible; width: 1400px; zoom: 0.72; }
+  .ringbox { border-width: 8px; outline: none; }
+  .sheet, .gcell, .gcol { box-shadow: none; }
+  .gcell.occ:hover { outline: none; transform: none; }
+  .gcell.flash { outline: none; animation: none; }
+  .rbadge { position: static; display: inline-block; margin-left: 4px; box-shadow: none; }
+  .dbadge { position: static; display: inline-block; margin-left: 3px; box-shadow: none; }
+  .ph-chip { width: 13px; height: 13px; border-radius: 3px; display: inline-block; }
+  .ph-chip.pl { background: #43a047; }
+  .ph-chip.pt { background: linear-gradient(135deg, #43a047 50%, #e65100 50%); border: 1px solid #bf360c; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+}
+</style>
+<style>@page { size: A4 landscape; margin: 6mm; }.sheetwrap { padding: 12px 0 0; width: 1400px; zoom: 0.72; }.rbadge { position: static; display: inline-block; margin-left: 4px; box-shadow: none; }.dbadge { position: static; display: inline-block; margin-left: 3px; box-shadow: none; }@media print { .noprint { display: none !important; } }* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }</style></head>
+<body style="background: rgb(255, 255, 255); padding: 10px;"><div><div style="font-size:18px;font-weight:800;margin-bottom:8px">Состояние сборов на 26 декабря 2026 г.</div><div style="font-size:14px;display:flex;gap:22px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><span><span style="display:inline-block;width:14px;height:14px;background:#43a047;border-radius:3px;vertical-align:-2px"></span> зелёный — заплатил полностью</span><button class="noprint" onclick="window.print()" style="margin-left:auto;font-weight:700;background:#2e7d32;color:#fff;border-color:#2e7d32">🖨 Сохранить как PDF</button></div></div>
+
+
+
+    
+
+
+
+
+<div class="sheetwrap">
+<div class="ringbox">
+<div class="ringlabel">— — —  Д О Р О Г А  (п о  к р у г у)  — — —</div>
+<div class="sheet" id="sheet"><div class="gcol"><div class="colhead"><div class="colhead-h"><div class="colhead-lane">проулок 1</div><div class="colhead-cnt">сдали: 1 из 5</div></div><div class="colhead-h"><div class="colhead-lane">проулок 2</div><div class="colhead-cnt">сдали: 2 из 11</div></div></div><div class="ggrid" style="grid-template-rows: repeat(12, 34px);"><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 1 / 1;">+</div><div class="gcell occ paid" data-pid="1/196" style="grid-area: 1 / 2;">196<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="1/195" style="grid-area: 2 / 1;">195</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 2 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 3 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 3 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 4 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 4 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 5 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 5 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 6 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 6 / 2;">+</div><div class="gcell occ" data-pid="1/216" style="grid-area: 7 / 1;">216</div><div class="gcell occ" data-pid="1/190" style="grid-area: 7 / 2;">190</div><div class="gcell occ" data-pid="1/214" style="grid-area: 8 / 1;">214</div><div class="gcell occ" data-pid="1/189" style="grid-area: 8 / 2;">189</div><div class="gcell occ paid" data-pid="1/212" style="grid-area: 9 / 1;">212<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="1/188" style="grid-area: 9 / 2;">188</div><div class="gcell occ" data-pid="1/209" style="grid-area: 10 / 1;">209</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 10 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 11 / 1;">+</div><div class="gcell occ paid" data-pid="1/186" style="grid-area: 11 / 2;">186<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 12 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 12 / 2;">+</div></div></div><div class="roadcol"><span>п р о у л о к  2</span></div><div class="gcol"><div class="colhead"><div class="colhead-h"><div class="colhead-lane">проулок 2</div><div class="colhead-cnt">сдали: 2 из 11</div></div><div class="colhead-h"><div class="colhead-lane">проулок 3</div><div class="colhead-cnt">сдали: 0 из 14</div></div></div><div class="ggrid" style="grid-template-rows: repeat(12, 34px);"><div class="gcell rstcell" title="Пустое место (участок № 11 удалён) — нажмите, чтобы вернуть его, присвоить номер или объединить" style="grid-area: 1 / 1;">+</div><div class="gcell occ" data-pid="2/22" style="grid-area: 1 / 2;">22</div><div class="gcell rstcell" title="Пустое место (участок № 10 удалён) — нажмите, чтобы вернуть его, присвоить номер или объединить" style="grid-area: 2 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 2 / 2;">+</div><div class="gcell rstcell" title="Пустое место (участок № 9 удалён) — нажмите, чтобы вернуть его, присвоить номер или объединить" style="grid-area: 3 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 3 / 2;">+</div><div class="gcell rstcell" title="Пустое место (участок № 8 удалён) — нажмите, чтобы вернуть его, присвоить номер или объединить" style="grid-area: 4 / 1;">+</div><div class="gcell occ" data-pid="2/19" style="grid-area: 4 / 2;">19</div><div class="gcell rstcell" title="Пустое место (участок № 7 удалён) — нажмите, чтобы вернуть его, присвоить номер или объединить" style="grid-area: 5 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 5 / 2;">+</div><div class="gcell occ custom vcenter" data-pid="X2/6/1" style="grid-area: 6 / 1;">7</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 6 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 7 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 7 / 2;">+</div><div class="gcell occ" data-pid="2/5" style="grid-area: 8 / 1;">5</div><div class="gcell occ" data-pid="2/16" style="grid-area: 8 / 2;">16</div><div class="gcell occ" data-pid="2/4" style="grid-area: 9 / 1;">4</div><div class="gcell occ vcenter" data-pid="2/14" style="grid-area: 9 / 2 / span 2;">14</div><div class="gcell occ" data-pid="2/3" style="grid-area: 10 / 1;">3</div><div class="gcell occ" data-pid="2/2" style="grid-area: 11 / 1;">2</div><div class="gcell occ" data-pid="2/13" style="grid-area: 11 / 2;">13</div><div class="gcell occ" data-pid="2/1" style="grid-area: 12 / 1;">1</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 12 / 2;">+</div></div></div><div class="roadcol"><span>п р о у л о к  3</span></div><div class="gcol"><div class="colhead"><div class="colhead-h"><div class="colhead-lane">проулок 3</div><div class="colhead-cnt">сдали: 0 из 14</div></div><div class="colhead-h"><div class="colhead-lane">проулок 4</div><div class="colhead-cnt">сдали: 0 из 13</div></div></div><div class="ggrid" style="grid-template-rows: repeat(12, 34px);"><div class="gcell occ" data-pid="3/33" style="grid-area: 1 / 1;">33</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 1 / 2;">+</div><div class="gcell occ" data-pid="3/32" style="grid-area: 2 / 1;">32</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 2 / 2;">+</div><div class="gcell occ" data-pid="3/31" style="grid-area: 3 / 1;">31</div><div class="gcell occ" data-pid="3/42" style="grid-area: 3 / 2;">42</div><div class="gcell occ" data-pid="3/30" style="grid-area: 4 / 1;">30</div><div class="gcell occ" data-pid="3/41" style="grid-area: 4 / 2;">41</div><div class="gcell occ" data-pid="3/29" style="grid-area: 5 / 1;">29</div><div class="gcell occ" data-pid="3/40" style="grid-area: 5 / 2;">40</div><div class="gcell occ" data-pid="3/28" style="grid-area: 6 / 1;">28</div><div class="gcell occ vcenter" data-pid="3/38" style="grid-area: 6 / 2 / span 2;">38</div><div class="gcell occ" data-pid="3/27/1" style="grid-area: 7 / 1;">27/1</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 8 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 8 / 2;">+</div><div class="gcell occ" data-pid="3/25" style="grid-area: 9 / 1;">25</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 9 / 2;">+</div><div class="gcell occ" data-pid="3/24" style="grid-area: 10 / 1;">24</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 10 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 11 / 1;">+</div><div class="gcell occ" data-pid="3/34" style="grid-area: 11 / 2;">34</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 12 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 12 / 2;">+</div></div></div><div class="roadcol"><span>п р о у л о к  4</span></div><div class="gcol"><div class="colhead"><div class="colhead-h"><div class="colhead-lane">проулок 4</div><div class="colhead-cnt">сдали: 0 из 13</div></div><div class="colhead-h"><div class="colhead-lane">проулок 5</div><div class="colhead-cnt">сдали: 4 из 18</div></div></div><div class="ggrid" style="grid-template-rows: repeat(12, 34px);"><div class="gcell occ" data-pid="4/56" style="grid-area: 1 / 1;">56</div><div class="gcell occ" data-pid="4/67" style="grid-area: 1 / 2;">67</div><div class="gcell occ" data-pid="4/55" style="grid-area: 2 / 1;">55</div><div class="gcell occ" data-pid="4/66" style="grid-area: 2 / 2;">66</div><div class="gcell occ" data-pid="4/54" style="grid-area: 3 / 1;">54</div><div class="gcell occ vcenter paid" data-pid="4/65" style="grid-area: 3 / 2 / span 2;">65<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="4/53" style="grid-area: 4 / 1;">53</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 5 / 1;">+</div><div class="gcell occ" data-pid="4/63" style="grid-area: 5 / 2;">63</div><div class="gcell occ" data-pid="4/51" style="grid-area: 6 / 1;">51</div><div class="gcell occ" data-pid="4/62" style="grid-area: 6 / 2;">62</div><div class="gcell occ vcenter" data-pid="4/50" title="Объединённый участок (номер по центру). " style="grid-area: 7 / 1 / auto / -1;">50</div><div class="gcell occ" data-pid="4/49" style="grid-area: 8 / 1;">49</div><div class="gcell occ vcenter paid" data-pid="4/60" style="grid-area: 8 / 2 / span 2;">60<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 9 / 1;">+</div><div class="gcell bigsat" style="grid-area: 10 / 1; visibility: hidden;"></div><div class="gcell occ" data-pid="4/58" style="grid-area: 10 / 2;">58</div><div class="gcell occ vcenter" data-pid="4/45a" style="grid-area: 10 / 1 / span 2;">45a</div><div class="gcell occ vcenter" data-pid="4/57" style="grid-area: 11 / 2 / span 2;">57</div></div></div><div class="roadcol"><span>п р о у л о к  5</span></div><div class="gcol"><div class="colhead"><div class="colhead-h"><div class="colhead-lane">проулок 5</div><div class="colhead-cnt">сдали: 4 из 18</div></div><div class="colhead-h"><div class="colhead-lane">проулок 6</div><div class="colhead-cnt">сдали: 4 из 15</div></div></div><div class="ggrid" style="grid-template-rows: repeat(12, 34px);"><div class="gcell occ paid" data-pid="5/78" style="grid-area: 1 / 1;">78<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="5/89" style="grid-area: 1 / 2;">89</div><div class="gcell occ" data-pid="5/77" style="grid-area: 2 / 1;">77</div><div class="gcell occ" data-pid="5/88" style="grid-area: 2 / 2;">88</div><div class="gcell occ" data-pid="5/76" style="grid-area: 3 / 1;">76</div><div class="gcell occ" data-pid="5/87" style="grid-area: 3 / 2;">87</div><div class="gcell occ" data-pid="5/75" style="grid-area: 4 / 1;">75</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 4 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 5 / 1;">+</div><div class="gcell occ paid" data-pid="5/85" style="grid-area: 5 / 2;">85<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="5/73" style="grid-area: 6 / 1;">73</div><div class="gcell occ" data-pid="5/84" style="grid-area: 6 / 2;">84</div><div class="gcell occ paid" data-pid="5/72" style="grid-area: 7 / 1;">72<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="5/83" style="grid-area: 7 / 2;">83</div><div class="gcell occ vcenter" data-pid="5/71" title="Объединённый участок (номер по центру). " style="grid-area: 8 / 1 / auto / -1;">71</div><div class="gcell occ" data-pid="5/70" style="grid-area: 9 / 1;">70</div><div class="gcell occ vcenter paid" data-pid="5/80" style="grid-area: 9 / 2 / span 2;">80<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="5/69" style="grid-area: 10 / 1;">69</div><div class="gcell occ" data-pid="5/68" style="grid-area: 11 / 1;">68</div><div class="gcell occ" data-pid="5/79" style="grid-area: 11 / 2;">79</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 12 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 12 / 2;">+</div></div></div><div class="roadcol"><span>п р о у л о к  6</span></div><div class="gcol"><div class="colhead"><div class="colhead-h"><div class="colhead-lane">проулок 6</div><div class="colhead-cnt">сдали: 4 из 15</div></div><div class="colhead-h"><div class="colhead-lane">проулок 7</div><div class="colhead-cnt">сдали: 3 из 15</div></div></div><div class="ggrid" style="grid-template-rows: repeat(12, 34px);"><div class="gcell occ" data-pid="6/101" style="grid-area: 1 / 1;">101</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 1 / 2;">+</div><div class="gcell occ" data-pid="6/100" style="grid-area: 2 / 1;">100</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 2 / 2;">+</div><div class="gcell occ vcenter paid" data-pid="6/98" style="grid-area: 3 / 1 / span 2;">98<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ paid" data-pid="6/111" style="grid-area: 3 / 2;">111<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="6/110" style="grid-area: 4 / 2;">110</div><div class="gcell occ" data-pid="6/97" style="grid-area: 5 / 1;">97</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 5 / 2;">+</div><div class="gcell occ vcenter" data-pid="6/108" title="Объединённый участок (номер по центру). " style="grid-area: 6 / 1 / auto / -1;">108</div><div class="gcell occ" data-pid="6/95" style="grid-area: 7 / 1;">95</div><div class="gcell occ" data-pid="6/107" style="grid-area: 7 / 2;">107</div><div class="gcell occ" data-pid="6/94" style="grid-area: 8 / 1;">94</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 8 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 9 / 1;">+</div><div class="gcell occ paid" data-pid="6/105" style="grid-area: 9 / 2;">105<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ paid" data-pid="6/92" style="grid-area: 10 / 1;">92<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="6/104" style="grid-area: 10 / 2;">104</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 11 / 1;">+</div><div class="gcell occ" data-pid="6/103" style="grid-area: 11 / 2;">103</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 12 / 1;">+</div><div class="gcell occ" data-pid="6/102" style="grid-area: 12 / 2;">102</div></div></div><div class="roadcol"><span>п р о у л о к  7</span></div><div class="gcol"><div class="colhead"><div class="colhead-h"><div class="colhead-lane">проулок 7</div><div class="colhead-cnt">сдали: 3 из 15</div></div><div class="colhead-h"><div class="colhead-lane">проулок 8</div><div class="colhead-cnt">сдали: 1 из 11</div></div></div><div class="ggrid" style="grid-template-rows: repeat(12, 34px);"><div class="gcell occ" data-pid="7/125" style="grid-area: 1 / 1;">125</div><div class="gcell occ" data-pid="7/136" style="grid-area: 1 / 2;">136</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 2 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 2 / 2;">+</div><div class="gcell occ paid" data-pid="7/123" style="grid-area: 3 / 1;">123<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="7/134" style="grid-area: 3 / 2;">134</div><div class="gcell occ" data-pid="7/122" style="grid-area: 4 / 1;">122</div><div class="gcell occ" data-pid="7/133" style="grid-area: 4 / 2;">133</div><div class="gcell occ" data-pid="7/121" style="grid-area: 5 / 1;">121</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 5 / 2;">+</div><div class="gcell occ vcenter" data-pid="7/120" style="grid-area: 6 / 1 / span 2;">120</div><div class="gcell occ vcenter" data-pid="7/131" style="grid-area: 6 / 2 / span 2;">131</div><div class="gcell occ" data-pid="7/118" style="grid-area: 8 / 1;">118</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 8 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 9 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 9 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 10 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 10 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 11 / 1;">+</div><div class="gcell occ" data-pid="7/127" style="grid-area: 11 / 2;">127</div><div class="gcell occ" data-pid="7/114" style="grid-area: 12 / 1;">114</div><div class="gcell occ" data-pid="7/126" style="grid-area: 12 / 2;">126</div></div></div><div class="roadcol"><span>п р о у л о к  8</span></div><div class="gcol"><div class="colhead"><div class="colhead-h"><div class="colhead-lane">проулок 8</div><div class="colhead-cnt">сдали: 1 из 11</div></div><div class="colhead-h"><div class="colhead-lane">проулок 9</div><div class="colhead-cnt">сдали: 4 из 18</div></div></div><div class="ggrid" style="grid-template-rows: repeat(12, 34px);"><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 1 / 1;">+</div><div class="gcell occ" data-pid="8/160" style="grid-area: 1 / 2;">160</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 2 / 1;">+</div><div class="gcell occ" data-pid="8/159" style="grid-area: 2 / 2;">159</div><div class="gcell occ vcenter" data-pid="8/158" title="Объединённый участок (номер по центру). " style="grid-area: 3 / 1 / auto / -1;">158</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 4 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 4 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 5 / 1;">+</div><div class="gcell occ" data-pid="8/157" style="grid-area: 5 / 2;">157</div><div class="gcell occ" data-pid="8/145" style="grid-area: 6 / 1;">145</div><div class="gcell occ" data-pid="8/156" style="grid-area: 6 / 2;">156</div><div class="gcell occ paid" data-pid="8/142" style="grid-area: 7 / 1;">142<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="8/155" style="grid-area: 7 / 2;">155</div><div class="gcell occ" data-pid="8/140" style="grid-area: 8 / 1;">140</div><div class="gcell occ" data-pid="8/154" style="grid-area: 8 / 2;">154</div><div class="gcell occ" data-pid="8/139" style="grid-area: 9 / 1;">139</div><div class="gcell occ" data-pid="8/153" style="grid-area: 9 / 2;">153</div><div class="gcell occ vcenter paid" data-pid="8/152" title="Объединённый участок (номер по центру). " style="grid-area: 10 / 1 / auto / -1;">152<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ vcenter paid" data-pid="8/151" title="Объединённый участок (номер по центру). " style="grid-area: 11 / 1 / auto / -1;">151<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="8/137" style="grid-area: 12 / 1;">137</div><div class="gcell occ" data-pid="8/150" style="grid-area: 12 / 2;">150</div></div></div><div class="roadcol"><span>п р о у л о к  9</span></div><div class="gcol"><div class="colhead"><div class="colhead-h"><div class="colhead-lane">проулок 9</div><div class="colhead-cnt">сдали: 4 из 18</div></div><div class="colhead-h"><div class="colhead-lane">проулок 10</div><div class="colhead-cnt">сдали: 1 из 6</div></div></div><div class="ggrid" style="grid-template-rows: repeat(12, 34px);"><div class="gcell bigsat" style="grid-area: 1 / 1; visibility: hidden;"></div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 1 / 2;">+</div><div class="gcell occ vcenter paid" data-pid="9/161" style="grid-area: 1 / 1 / span 2;">161<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="9/183" style="grid-area: 2 / 2;">183</div><div class="gcell occ" data-pid="9/169" style="grid-area: 3 / 1;">169</div><div class="gcell occ" data-pid="9/182" style="grid-area: 3 / 2;">182</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 4 / 1;">+</div><div class="gcell occ" data-pid="9/181" style="grid-area: 4 / 2;">181</div><div class="gcell occ" data-pid="9/167" style="grid-area: 5 / 1;">167</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 5 / 2;">+</div><div class="gcell occ" data-pid="9/166" style="grid-area: 6 / 1;">166</div><div class="gcell occ" data-pid="9/179" style="grid-area: 6 / 2;">179</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 7 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 7 / 2;">+</div><div class="gcell occ" data-pid="9/164" style="grid-area: 8 / 1;">164</div><div class="gcell occ paid" data-pid="9/176" style="grid-area: 8 / 2;">176<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell occ" data-pid="9/163" style="grid-area: 9 / 1;">163</div><div class="gcell occ" data-pid="9/175" style="grid-area: 9 / 2;">175</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 10 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 10 / 2;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 11 / 1;">+</div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 11 / 2;">+</div><div class="gcell occ custom vcenter paid" data-pid="X9/12/1" style="grid-area: 12 / 1;">173<span class="rbadge" style="background: rgb(126, 87, 194);">1</span></div><div class="gcell wcell" title="Свободное место: двойной клик — присвоить номер или объединить с участком" style="grid-area: 12 / 2;">+</div></div></div></div>
+</div>
+</div>
+
+
+<datalist id="dl-nums"></datalist>
+
+
+
+
+
+
+
+
+
+
+
+
+</body></html>
